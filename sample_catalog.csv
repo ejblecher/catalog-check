@@ -1,0 +1,6 @@
+name,owner,description,classification
+sales_daily,Sales Ops,Daily aggregated sales by region,internal
+employee_directory,People Ops,,restricted
+inventory_snapshot,,Daily inventory levels by warehouse,internal
+customer_feedback,Support,Anonymized customer feedback survey results,
+public_holidays,Operations,Published federal holiday calendar,public
