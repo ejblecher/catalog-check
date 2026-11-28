@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from catalog import parse_csv, analyze, summarize, proposals, prioritize
+from evaluation import baseline, evaluate
 
 def csv_safe(value):
     # Prevent dataset names from being interpreted as spreadsheet formulas.
@@ -54,7 +55,7 @@ b.metric("Datasets", summary["datasets"])
 c.metric("Need review", summary["needs_review"])
 d.metric("Pending review", sum(st.session_state.get(f'{fingerprint}:{p["id"]}', "Pending") == "Pending" for p in items))
 
-overview, review, methodology = st.tabs(["Overview", "Remediation queue", "Methodology"])
+overview, review, benchmark, methodology = st.tabs(["Overview", "Remediation queue", "AI evaluation", "Methodology"])
 with overview:
     st.subheader("Metadata coverage")
     for field, score in summary["fields"].items():
@@ -92,7 +93,7 @@ with review:
             ordered = [by_id[k] for k in st.session_state.order]
             st.info("AI-ranked queue. Ranking is advisory.")
         else:
-            ordered = sorted(items, key=lambda p: {"classification": 0, "owner": 1, "name": 2, "duplicate": 3, "description": 4}[p["field"]])
+            ordered = baseline(items)
             st.caption("Rule-based priority order (no AI call).")
         names = {r["id"]: r["name"] for r in results}
         for p in ordered:
@@ -110,6 +111,27 @@ with review:
         st.download_button("Export approved follow-up tasks", pd.DataFrame(approved, columns=["dataset_id", "dataset", "field", "action"]).to_csv(index=False),
                            file_name="remediation_plan.csv", mime="text/csv", disabled=not approved)
         st.caption("Decisions are session-only. Export them before closing the app.")
+
+with benchmark:
+    st.subheader("Does AI improve the ranking?")
+    st.write("Compare the model with a simple rule-based ranking on three synthetic cases.")
+    st.caption("The reference priorities are illustrative and favor the rules. This is a sanity check, not evidence of real-world effectiveness.")
+    data = st.session_state.get("benchmark_results", evaluate())
+    if st.button("Run live AI benchmark"):
+        if not os.getenv("OPENAI_API_KEY"):
+            st.warning("Set OPENAI_API_KEY first. This benchmark sends only synthetic issue types and IDs.")
+        else:
+            try:
+                from openai import OpenAI
+                with st.spinner("Evaluating three synthetic cases..."):
+                    data = evaluate(OpenAI(timeout=30, max_retries=1), os.getenv("OPENAI_MODEL", "gpt-4.1-mini"))
+                    st.session_state.benchmark_results = data
+            except Exception:
+                st.error("Benchmark failed; no new AI results were recorded.")
+    st.dataframe(pd.DataFrame(data), hide_index=True, use_container_width=True,
+                 column_config={"Rules": st.column_config.ProgressColumn("Rules", min_value=0, max_value=1, format="%.2f"),
+                                "AI": st.column_config.ProgressColumn("AI", min_value=0, max_value=1, format="%.2f")})
+    st.caption("Score = fraction of differently prioritized task pairs ordered correctly. 1.0 is perfect agreement with the reference.")
 
 with methodology:
     st.markdown("""
