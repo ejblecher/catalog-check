@@ -1,1 +1,3 @@
 openai>=1.66,<3
+streamlit>=1.40,<2
+pandas>=2,<3
