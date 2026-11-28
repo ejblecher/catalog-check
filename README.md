@@ -35,7 +35,7 @@ Each of four checks is worth 25 points. The score reflects metadata coverage and
 
 The model is allowed to reorder known tasks, not create new tasks or edit metadata. A validator rejects missing, duplicate or invented IDs. If AI is unavailable, a local rule-based ordering remains available. Human approval authorizes a follow-up task, not an automatic catalog change.
 
-This intentionally narrow AI boundary trades flexibility for predictability. Because the ranking input is limited to issue types, a model may add little value over the rule-based baseline; comparing the two on realistic, labeled cases is a next step.
+This intentionally narrow AI boundary trades flexibility for predictability. Because the ranking input is limited to issue types, a model may add little value over the rule-based baseline; the AI evaluation tab now compares both methods against three synthetic reference rankings. These deliberately simple references favor the rule-based baseline, so this is a sanity check rather than evidence of AI superiority. The live benchmark requires an API key and makes three model calls. Its metric is pairwise ranking accuracy; ties are ignored. A more representative benchmark with independent steward labels is a next step.
 
 ## Tests
 
@@ -43,7 +43,7 @@ This intentionally narrow AI boundary trades flexibility for predictability. Bec
 python3 -m unittest -v
 ```
 
-Tests cover scoring, malformed CSVs, duplicate names, empty catalogs, privacy payloads, model response validation and a mocked API call. A mocked response does not establish live model performance.
+Tests cover pairwise ranking accuracy, the rule-based baseline, scoring, malformed CSVs, duplicate names, empty catalogs, privacy payloads, model response validation and a mocked API call. A mocked response does not establish live model performance.
 
 The original command-line audit is also available with `python3 audit.py sample_catalog.csv`. Its legacy optional AI mode sends dataset names; use only synthetic or explicitly approved data there. The dashboard uses the more restrictive AI interface described above.
 
