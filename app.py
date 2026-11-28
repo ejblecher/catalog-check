@@ -7,6 +7,13 @@ import streamlit as st
 
 from catalog import parse_csv, analyze, summarize, proposals, prioritize
 
+def csv_safe(value):
+    # Prevent dataset names from being interpreted as spreadsheet formulas.
+    if value.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
 st.set_page_config(page_title="Catalog Check", page_icon="🔎", layout="wide")
 st.title("Catalog Check")
 st.caption("Metadata quality • remediation planning • human review")
@@ -45,7 +52,7 @@ a, b, c, d = st.columns(4)
 a.metric("Metadata checks passed", f'{summary["score"]:.0f}%')
 b.metric("Datasets", summary["datasets"])
 c.metric("Need review", summary["needs_review"])
-d.metric("Open findings", sum(p["id"] not in st.session_state.decisions for p in items))
+d.metric("Pending review", sum(st.session_state.get(f'{fingerprint}:{p["id"]}', "Pending") == "Pending" for p in items))
 
 overview, review, methodology = st.tabs(["Overview", "Remediation queue", "Methodology"])
 with overview:
@@ -75,8 +82,10 @@ with review:
                     ranked = prioritize(items, OpenAI(timeout=30, max_retries=1), os.getenv("OPENAI_MODEL", "gpt-4.1-mini"))
                     st.session_state.order = [p["id"] for p in ranked]
             except ValueError as exc:
+                st.session_state.order = None
                 st.error(str(exc))
             except Exception:
+                st.session_state.order = None
                 st.error("AI ranking unavailable. Local review remains available.")
         if st.session_state.order:
             by_id = {p["id"]: p for p in items}
@@ -88,7 +97,7 @@ with review:
         names = {r["id"]: r["name"] for r in results}
         for p in ordered:
             with st.container(border=True):
-                st.markdown("**" + names[p["dataset_id"]].replace("*", "") + "**")
+                st.text(names[p["dataset_id"]])
                 st.write(p["action"])
                 decision = st.radio("Decision", ["Pending", "Approve", "Reject"], horizontal=True,
                                     key=f'{fingerprint}:{p["id"]}')
@@ -96,9 +105,9 @@ with review:
                     st.session_state.decisions.pop(p["id"], None)
                 else:
                     st.session_state.decisions[p["id"]] = decision
-        approved = [{"dataset_id": p["dataset_id"], "field": p["field"], "action": p["action"]}
+        approved = [{"dataset_id": p["dataset_id"], "dataset": csv_safe(names[p["dataset_id"]]), "field": p["field"], "action": p["action"]}
                     for p in ordered if st.session_state.decisions.get(p["id"]) == "Approve"]
-        st.download_button("Export approved follow-up tasks", pd.DataFrame(approved, columns=["dataset_id", "field", "action"]).to_csv(index=False),
+        st.download_button("Export approved follow-up tasks", pd.DataFrame(approved, columns=["dataset_id", "dataset", "field", "action"]).to_csv(index=False),
                            file_name="remediation_plan.csv", mime="text/csv", disabled=not approved)
         st.caption("Decisions are session-only. Export them before closing the app.")
 
