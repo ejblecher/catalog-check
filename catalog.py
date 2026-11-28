@@ -1,4 +1,4 @@
-"""Catalog scoring and bounded remediation proposals."""
+"""Check catalog entries and build a list of follow-up tasks."""
 import csv
 import io
 import json
@@ -58,11 +58,11 @@ def proposals(results):
         for r in results if r["duplicate"]]
 
 def ai_payload(items):
-    # No names, descriptions, owner identities, or raw uploaded values leave the app.
+    # The model only needs the issue type and ID, not the actual metadata.
     return [{"id": p["id"], "field": p["field"]} for p in items]
 
 def validate_order(raw, items):
-    """Accept only a permutation of known proposal IDs. No model-authored metadata."""
+    """Make sure the model returned each task exactly once."""
     obj = json.loads(raw)
     if not isinstance(obj, dict) or set(obj) != {"order"}:
         raise ValueError("Unexpected response structure.")
