@@ -1,39 +1,52 @@
 # Catalog Check
 
-A small Python tool for reviewing dataset metadata before a catalog handoff. It checks for missing ownership, incomplete descriptions and invalid classifications, then optionally uses an LLM to suggest a remediation plan for a data steward.
+A small data governance workbench for checking catalog metadata and turning gaps into a reviewable remediation plan. Built with Python and Streamlit, inspired by common data stewardship workflows.
 
-The idea is to keep the actual checks deterministic. An LLM can help explain the findings and prioritize follow-up, but it shouldn't decide who owns a dataset or whether it contains sensitive information.
+## Try it
 
-## Run locally
-
-Requires Python 3.10 or newer. The basic audit uses only the standard library.
-
-```bash
-python3 audit.py sample_catalog.csv
-python3 -m unittest -v
-```
-
-Example output:
-
-```
-5 datasets checked; 3 need review.
-Row 3 (employee_directory): Missing or short description
-Row 4 (inventory_snapshot): Missing owner
-Row 5 (customer_feedback): Missing or unrecognized classification
-```
-
-For optional AI recommendations:
+Requires Python 3.10+.
 
 ```bash
 python3 -m pip install -r requirements.txt
-export OPENAI_API_KEY="your-key"
-python3 audit.py sample_catalog.csv --ai
+python3 -m streamlit run app.py
 ```
 
-The model defaults to `gpt-4.1-mini`; set `OPENAI_MODEL` to override it. API usage may incur charges. Only use fictional or explicitly approved data with the AI option. The API receives the findings, including dataset names, rather than the original CSV.
+The application opens with a fictional five-dataset catalog. Upload a CSV with the columns `name,owner,description,classification` to audit another catalog.
 
-## Scope and limitations
+| Demo metric | Value |
+| --- | ---: |
+| Datasets | 5 |
+| Metadata checks passed | 85% |
+| Datasets needing review | 3 |
 
-The sample data is fictional. The classification vocabulary and minimum description length are illustrative rules, not a real organization's policy. The tool does not inspect underlying data, infer sensitivity, or modify catalog records. AI recommendations are advisory and require review. It is a prototype, not a deployed system or an autonomous agent. The local audit tests pass; live API output has not been verified. No time savings or adoption metrics have been measured.
+## Workflow
 
-Initial implementation developed with ChatGPT assistance.
+1. Audit the CSV and calculate coverage by field.
+2. Review dataset-level findings, including duplicate names.
+3. Generate a queue of deterministic follow-up tasks.
+4. Optionally ask an LLM to rank the tasks.
+5. Approve or reject tasks and export an approved remediation plan.
+
+The AI option requires an OpenAI API key in the environment (`OPENAI_API_KEY`), and optionally `OPENAI_MODEL` (default: `gpt-4.1-mini`). API calls may incur charges. Explicit consent is required in the dashboard before sending anonymous issue IDs and issue types. The model never receives actual dataset names, owner names or descriptions through this dashboard.
+
+## Design choices
+
+Each of four checks is worth 25 points. The score reflects metadata coverage and basic validity, not actual accuracy of metadata or underlying data quality. Duplicate names are flagged separately. The classification vocabulary is illustrative.
+
+The model is allowed to reorder known tasks, not create new tasks or edit metadata. A validator rejects missing, duplicate or invented IDs. If AI is unavailable, a local rule-based ordering remains available. Human approval authorizes a follow-up task, not an automatic catalog change.
+
+This intentionally narrow AI boundary trades flexibility for predictability. Because the ranking input is limited to issue types, a model may add little value over the rule-based baseline; comparing the two on realistic, labeled cases is a next step.
+
+## Tests
+
+```bash
+python3 -m unittest -v
+```
+
+Tests cover scoring, malformed CSVs, duplicate names, empty catalogs, privacy payloads, model response validation and a mocked API call. A mocked response does not establish live model performance.
+
+The original command-line audit is also available with `python3 audit.py sample_catalog.csv`. Its legacy optional AI mode sends dataset names; use only synthetic or explicitly approved data there. The dashboard uses the more restrictive AI interface described above.
+
+## Limitations
+
+This is a prototype using fictional data, not a deployed enterprise tool. Review decisions last only for the browser session. No measured business impact or live model evaluation is claimed. Initial implementation developed with ChatGPT assistance.
