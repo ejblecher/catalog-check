@@ -1,5 +1,6 @@
+import sqlite3
 import unittest
-from sql_audit import CHECKS, EXPECTED, run_demo
+from sql_audit import CHECKS, EXPECTED, build_database, run_demo
 
 
 class SQLAuditTests(unittest.TestCase):
@@ -16,6 +17,17 @@ class SQLAuditTests(unittest.TestCase):
         self.assertEqual(findings, {name: [] for name in CHECKS})
         self.assertEqual(counts["source_columns"], counts["warehouse_columns"])
         self.assertEqual(counts["source_datasets"], counts["report"])
+
+    def test_dataset_without_columns_detects_new_defect(self):
+        conn = sqlite3.connect(":memory:")
+        try:
+            build_database(conn, inject=False)
+            query = CHECKS["Dataset without columns"]
+            self.assertEqual(conn.execute(query).fetchall(), [])
+            conn.execute("DELETE FROM warehouse_columns WHERE dataset_id = 12")
+            self.assertEqual(conn.execute(query).fetchall(), [(12,)])
+        finally:
+            conn.close()
 
 
 if __name__ == "__main__":
