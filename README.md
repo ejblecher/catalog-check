@@ -50,3 +50,24 @@ The original command-line audit is also available with `python3 audit.py sample_
 ## Limitations
 
 This is a prototype using fictional data, not a deployed enterprise tool. Review decisions last only for the browser session. No measured business impact or live model evaluation is claimed. Initial implementation developed with ChatGPT assistance.
+
+## SQL Audit Lab
+
+Open **SQL Audit Lab** in the Streamlit sidebar to explore deterministic control tests against a larger fictional catalog. The original CSV audit and optional AI ranking are unchanged. The lab uses Python's built-in SQLite engine, not Snowflake or a live enterprise system.
+
+- 5,000 fictional dataset metadata records, 100,000 column metadata records and 500 fictional stewards. No underlying business datasets are generated.
+- 15 SQL checks for missing or unknown owners, incomplete metadata, duplicate names, stale reviews, orphaned columns, datasets without columns, missing/extra/changed records during ETL, and mismatched report counts.
+- Source-to-warehouse-to-report reconciliation using joins, aggregates, CTEs, null-safe comparisons and exception queries.
+- Inspect each query and its returned record IDs, compare against seeded reference results, and export exceptions for human review.
+
+Run locally without an API key:
+
+```bash
+python3 sql_audit.py
+python3 -m unittest test_sql_audit -v
+python3 -m streamlit run app.py
+```
+
+The seeded scenario intentionally replaces one dataset with an unexpected record while preserving the total dataset count. This illustrates why counts alone are insufficient. Choose Seeded defects or Clean pipeline in the lab. Tests compare exact exception IDs against predefined reference results and independently remove the columns of a previously valid dataset to test the missing-column control. A record can appear in several checks; exception counts are not counts of unique defects.
+
+The lab is an educational simulation, not independent assurance of a production pipeline. Its fixed review date and rules are illustrative; primary keys are enforced by the schema. Its SQL findings are separate from the original AI ranking queue; no SQL findings are sent to a model, and no source records are modified. This extension was implemented with ChatGPT assistance.
