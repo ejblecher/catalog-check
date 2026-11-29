@@ -15,6 +15,9 @@ CHECKS = {
     "Stale review": "SELECT id FROM warehouse WHERE reviewed IS NULL OR date(reviewed) IS NULL OR date(reviewed) < date('2026-11-28','-365 days') ORDER BY id",
     "Orphaned column": """SELECT c.id FROM warehouse_columns c LEFT JOIN warehouse w ON c.dataset_id = w.id
         WHERE w.id IS NULL ORDER BY c.id""",
+    "Dataset without columns": """SELECT w.id
+        FROM warehouse w LEFT JOIN warehouse_columns c ON w.id = c.dataset_id
+        GROUP BY w.id HAVING count(c.id) = 0 ORDER BY w.id""",
     "Dataset missing in warehouse": """SELECT s.id FROM source_datasets s LEFT JOIN warehouse w ON s.id = w.id
         WHERE w.id IS NULL ORDER BY s.id""",
     "Unexpected warehouse dataset": """SELECT w.id FROM warehouse w LEFT JOIN source_datasets s ON s.id = w.id
@@ -40,7 +43,7 @@ CHECKS = {
 EXPECTED = {
     "Missing owner": [1], "Unknown owner": [2], "Incomplete description": [3],
     "Invalid classification": [4], "Duplicate dataset name": [5, 6], "Stale review": [7],
-    "Orphaned column": [100001], "Dataset missing in warehouse": [8],
+    "Orphaned column": [100001], "Dataset without columns": [5001], "Dataset missing in warehouse": [8],
     "Unexpected warehouse dataset": [5001], "Changed dataset during ETL": [9],
     "Column missing in warehouse": list(range(141, 161)),
     "Unexpected warehouse column": [100001], "Changed column during ETL": [181],
