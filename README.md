@@ -19,6 +19,8 @@ The application opens with a fictional five-dataset catalog. Upload a CSV with t
 | Metadata checks passed | 85% |
 | Datasets needing review | 3 |
 
+![Catalog Check dashboard showing metadata coverage and dataset-level audit findings for the synthetic demo catalog](docs/screenshots/catalog-overview.png)
+
 ## Workflow
 
 1. Audit the CSV and calculate coverage by field.
@@ -69,5 +71,7 @@ python3 -m streamlit run app.py
 ```
 
 The seeded scenario intentionally replaces one dataset with an unexpected record while preserving the total dataset count. This illustrates why counts alone are insufficient. Choose Seeded defects or Clean pipeline in the lab. Tests compare exact exception IDs against predefined reference results and independently remove the columns of a previously valid dataset to test the missing-column control. A record can appear in several checks; exception counts are not counts of unique defects.
+
+![SQL Audit Lab showing seeded defects, stage reconciliation and control test results across 105,000 synthetic metadata records](docs/screenshots/sql-audit-lab.png)
 
 The lab is an educational simulation, not independent assurance of a production pipeline. Its fixed review date and rules are illustrative; primary keys are enforced by the schema. Its SQL findings are separate from the original AI ranking queue; no SQL findings are sent to a model, and no source records are modified. This extension was implemented with ChatGPT assistance.
